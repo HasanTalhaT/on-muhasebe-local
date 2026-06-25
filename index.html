@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yerel Ön Muhasebe</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">ÖM</span>
+        <div>
+          <strong>Ön Muhasebe</strong>
+          <small>Yerel kayıt sistemi</small>
+        </div>
+      </div>
+      <nav id="nav" class="nav">
+        <button class="active" data-view="dashboard">Panel</button>
+        <button data-view="contacts">Cari</button>
+        <button data-view="products">Stok</button>
+        <button data-view="invoices">Faturalar</button>
+        <button data-view="payments">Kasa Banka</button>
+        <button data-view="checks">Çek Senet</button>
+        <button data-view="reports">Raporlar</button>
+        <button data-view="settings">Ayarlar</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Panel</h1>
+          <p id="pageSubtitle">Güncel özet ve hızlı işlemler</p>
+        </div>
+        <div class="top-actions">
+          <button id="exportExcel" class="primary">Excel Çıktısı</button>
+          <button id="backupJson">Yedek Al</button>
+          <button id="toggleTheme">Koyu Tema</button>
+        </div>
+      </header>
+
+      <section id="dashboard" class="view active">
+        <div class="stats">
+          <div class="stat"><span>Kasa + Banka</span><strong id="statCash">0,00 TL</strong></div>
+          <div class="stat"><span>Alacak</span><strong id="statReceivable">0,00 TL</strong></div>
+          <div class="stat"><span>Borç</span><strong id="statPayable">0,00 TL</strong></div>
+          <div class="stat"><span>Stok Değeri</span><strong id="statStock">0,00 TL</strong></div>
+        </div>
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Vadesi Yaklaşanlar</h2>
+              <span id="dueCount">0 kayıt</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tip</th><th>Cari</th><th>Vade</th><th>Tutar</th><th>Kalan</th></tr></thead>
+                <tbody id="dueRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Son Hareketler</h2>
+              <span id="moveCount">0 kayıt</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tarih</th><th>İşlem</th><th>Hesap</th><th>Tutar</th></tr></thead>
+                <tbody id="lastMoves"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div class="grid three">
+          <section class="panel">
+            <div class="panel-head"><h2>Bu Ay Satış</h2></div>
+            <strong class="big" id="monthSales">0,00 TL</strong>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Bu Ay Alış/Gider</h2></div>
+            <strong class="big" id="monthExpenses">0,00 TL</strong>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>KDV Durumu</h2></div>
+            <strong class="big" id="vatSummary">0,00 TL</strong>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head"><h2>Aylık Grafik</h2></div>
+            <div id="monthlyChart" class="bar-chart"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Uyarılar</h2></div>
+            <div id="alertList" class="alert-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="contacts" class="view">
+        <div class="grid form-table">
+          <form id="contactForm" class="panel form">
+            <div class="panel-head"><h2>Cari Kart</h2><button type="button" data-reset="contactForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Tür<select name="type"><option>Müşteri</option><option>Tedarikçi</option><option>Her İkisi</option></select></label>
+            <label>Unvan<input name="name" required></label>
+            <label>Vergi No / TCKN<input name="taxNo"></label>
+            <label>Vergi Dairesi<input name="taxOffice"></label>
+            <label>Telefon<input name="phone"></label>
+            <label>E-posta<input name="email" type="email"></label>
+            <label>Adres<textarea name="address"></textarea></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Cari Listesi</h2>
+              <input id="contactSearch" class="search" placeholder="Ara">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Unvan</th><th>Tür</th><th>Telefon</th><th>Alacak</th><th>Borç</th><th>Net</th><th></th></tr></thead>
+                <tbody id="contactRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="products" class="view">
+        <div class="grid form-table">
+          <form id="productForm" class="panel form">
+            <div class="panel-head"><h2>Stok Kartı</h2><button type="button" data-reset="productForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Kod<input name="sku"></label>
+            <label>Ürün / Hizmet<input name="name" required></label>
+            <label>Birim<select name="unit"><option>Adet</option><option>Kg</option><option>Lt</option><option>Metre</option><option>Saat</option><option>Hizmet</option></select></label>
+            <label>KDV %<input name="vat" type="number" step="0.01" value="20"></label>
+            <label>Alış Fiyatı<input name="purchasePrice" type="number" step="0.01" value="0"></label>
+            <label>Satış Fiyatı<input name="salePrice" type="number" step="0.01" value="0"></label>
+            <label>Açılış Stok<input name="stock" type="number" step="0.01" value="0"></label>
+            <label>Minimum Stok<input name="minStock" type="number" step="0.01" value="0"></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Stok Listesi</h2>
+              <input id="productSearch" class="search" placeholder="Ara">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Kod</th><th>Ad</th><th>Birim</th><th>Mevcut</th><th>Satış</th><th>Durum</th><th></th></tr></thead>
+                <tbody id="productRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div class="grid form-table">
+          <form id="stockMoveForm" class="panel form">
+            <div class="panel-head"><h2>Stok Hareketi</h2><button type="button" data-reset="stockMoveForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Tarih<input name="date" type="date" required></label>
+            <label>Ürün<select name="productId" required></select></label>
+            <label>İşlem<select name="type"><option>Giriş</option><option>Çıkış</option><option>Fire</option><option>İade</option></select></label>
+            <label>Miktar<input name="quantity" type="number" step="0.01" required></label>
+            <label>Açıklama<textarea name="note"></textarea></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Stok Hareketleri</h2>
+              <input id="stockMoveSearch" class="search" placeholder="Ara">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tarih</th><th>Ürün</th><th>İşlem</th><th>Miktar</th><th>Açıklama</th><th></th></tr></thead>
+                <tbody id="stockMoveRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="invoices" class="view">
+        <div class="grid invoice-grid">
+          <form id="invoiceForm" class="panel form wide">
+            <div class="panel-head"><h2>Fatura</h2><button type="button" data-reset="invoiceForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <div class="fields four">
+              <label>Tip<select name="type"><option>Satış</option><option>Alış</option></select></label>
+              <label>No<input name="number"></label>
+              <label>Tarih<input name="date" type="date" required></label>
+              <label>Vade<input name="dueDate" type="date"></label>
+              <label>Cari<select name="contactId" required></select></label>
+              <label>Durum<select name="status"><option>Açık</option><option>Ödendi</option><option>İptal</option></select></label>
+              <label>Ödenen<input name="paidAmount" type="number" step="0.01" value="0"></label>
+              <label>Hesap<select name="accountId"></select></label>
+            </div>
+            <div class="line-head">
+              <h3>Kalemler</h3>
+              <button type="button" id="addInvoiceLine">Kalem Ekle</button>
+            </div>
+            <div id="invoiceLines" class="lines"></div>
+            <div class="invoice-total">
+              <span>Ara Toplam: <strong id="invoiceSubtotal">0,00 TL</strong></span>
+              <span>KDV: <strong id="invoiceVat">0,00 TL</strong></span>
+              <span>Genel Toplam: <strong id="invoiceGrand">0,00 TL</strong></span>
+            </div>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Fatura Listesi</h2>
+            </div>
+            <div class="table-tools">
+              <input id="invoiceSearch" class="search" placeholder="Ara">
+              <select id="invoiceTypeFilter"><option value="">Tüm Tipler</option><option>Satış</option><option>Alış</option></select>
+              <select id="invoiceStatusFilter"><option value="">Tüm Durumlar</option><option>Açık</option><option>Ödendi</option><option>İptal</option></select>
+              <input id="invoiceStart" type="date">
+              <input id="invoiceEnd" type="date">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>No</th><th>Tip</th><th>Cari</th><th>Tarih</th><th>Toplam</th><th>Kalan</th><th></th></tr></thead>
+                <tbody id="invoiceRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="payments" class="view">
+        <div class="grid form-table">
+          <form id="transactionForm" class="panel form">
+            <div class="panel-head"><h2>Tahsilat / Ödeme</h2><button type="button" data-reset="transactionForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Tarih<input name="date" type="date" required></label>
+            <label>İşlem<select name="type"><option>Tahsilat</option><option>Ödeme</option><option>Gelir</option><option>Gider</option><option>Transfer</option></select></label>
+            <label>Hesap<select name="accountId" required></select></label>
+            <label>Karşı Hesap<select name="targetAccountId"></select></label>
+            <label>Cari<select name="contactId"></select></label>
+            <label>Fatura<select name="invoiceId"></select></label>
+            <label>Kategori<input name="category" list="categoryList"></label>
+            <label>Tutar<input name="amount" type="number" step="0.01" required></label>
+            <label>Açıklama<textarea name="note"></textarea></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Kasa Banka Hareketleri</h2>
+            </div>
+            <div class="table-tools">
+              <input id="transactionSearch" class="search" placeholder="Ara">
+              <select id="transactionTypeFilter"><option value="">Tüm İşlemler</option><option>Tahsilat</option><option>Ödeme</option><option>Gelir</option><option>Gider</option><option>Transfer</option></select>
+              <input id="transactionStart" type="date">
+              <input id="transactionEnd" type="date">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tarih</th><th>İşlem</th><th>Hesap</th><th>Cari</th><th>Tutar</th><th></th></tr></thead>
+                <tbody id="transactionRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="checks" class="view">
+        <div class="grid form-table">
+          <form id="checkForm" class="panel form">
+            <div class="panel-head"><h2>Çek / Senet</h2><button type="button" data-reset="checkForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Tip<select name="type"><option>Alınan Çek</option><option>Verilen Çek</option><option>Alınan Senet</option><option>Verilen Senet</option></select></label>
+            <label>Cari<select name="contactId"></select></label>
+            <label>Banka<input name="bank"></label>
+            <label>Seri No<input name="serial"></label>
+            <label>Vade<input name="dueDate" type="date" required></label>
+            <label>Tutar<input name="amount" type="number" step="0.01" required></label>
+            <label>Durum<select name="status"><option>Bekliyor</option><option>Tahsil Edildi</option><option>Ödendi</option><option>İade</option><option>Karşılıksız</option></select></label>
+            <label>Not<textarea name="note"></textarea></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Çek Senet Listesi</h2>
+              <input id="checkSearch" class="search" placeholder="Ara">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tip</th><th>Cari</th><th>Vade</th><th>Tutar</th><th>Durum</th><th></th></tr></thead>
+                <tbody id="checkRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="reports" class="view">
+        <div class="filters panel">
+          <label>Başlangıç<input id="reportStart" type="date"></label>
+          <label>Bitiş<input id="reportEnd" type="date"></label>
+          <button id="applyReports" class="primary">Raporla</button>
+          <button id="printReport">Rapor Yazdır</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Satış</span><strong id="reportSales">0,00 TL</strong></div>
+          <div class="stat"><span>Alış/Gider</span><strong id="reportPurchases">0,00 TL</strong></div>
+          <div class="stat"><span>Net</span><strong id="reportNet">0,00 TL</strong></div>
+          <div class="stat"><span>KDV</span><strong id="reportVat">0,00 TL</strong></div>
+        </div>
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head"><h2>Cari Bakiye Raporu</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Cari</th><th>Alacak</th><th>Borç</th><th>Net</th></tr></thead>
+                <tbody id="reportContacts"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Düşük Stok</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ürün</th><th>Mevcut</th><th>Minimum</th><th>Durum</th></tr></thead>
+                <tbody id="reportStock"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="panel">
+            <div class="panel-head"><h2>Hesap Bakiyeleri</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Hesap</th><th>Tip</th><th>Bakiye</th></tr></thead>
+                <tbody id="reportAccounts"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Vadesi Geçenler</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Fatura</th><th>Cari</th><th>Vade</th><th>Kalan</th></tr></thead>
+                <tbody id="reportOverdue"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="settings" class="view">
+        <div class="grid form-table">
+          <form id="accountForm" class="panel form">
+            <div class="panel-head"><h2>Kasa / Banka Hesabı</h2><button type="button" data-reset="accountForm">Temizle</button></div>
+            <input type="hidden" name="id">
+            <label>Tip<select name="type"><option>Kasa</option><option>Banka</option><option>Kredi Kartı</option></select></label>
+            <label>Hesap Adı<input name="name" required></label>
+            <label>Para Birimi<input name="currency" value="TL"></label>
+            <label>Açılış Bakiyesi<input name="openingBalance" type="number" step="0.01" value="0"></label>
+            <button class="primary" type="submit">Kaydet</button>
+          </form>
+          <section class="panel">
+            <div class="panel-head"><h2>Hesaplar</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ad</th><th>Tip</th><th>Bakiye</th><th></th></tr></thead>
+                <tbody id="accountRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div class="grid two">
+          <section class="panel form">
+            <div class="panel-head"><h2>Yedekten Geri Yükle</h2></div>
+            <label>JSON Yedek<input id="restoreFile" type="file" accept="application/json"></label>
+            <button id="restoreJson" class="danger">Geri Yükle</button>
+          </section>
+          <section class="panel form">
+            <div class="panel-head"><h2>Şirket Bilgileri</h2></div>
+            <form id="companyForm" class="form compact">
+              <label>Şirket Adı<input name="companyName"></label>
+              <label>Vergi No<input name="companyTaxNo"></label>
+              <label>Telefon<input name="companyPhone"></label>
+              <label>E-posta<input name="companyEmail" type="email"></label>
+              <label>Adres<textarea name="companyAddress"></textarea></label>
+              <button class="primary" type="submit">Kaydet</button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="categoryList">
+    <option>Satış Tahsilatı</option>
+    <option>Alış Ödemesi</option>
+    <option>Kira</option>
+    <option>Maaş</option>
+    <option>Elektrik</option>
+    <option>Su</option>
+    <option>İnternet</option>
+    <option>Yakıt</option>
+    <option>Vergi</option>
+    <option>Diğer</option>
+  </datalist>
+
+  <template id="invoiceLineTemplate">
+    <div class="invoice-line">
+      <select name="productId"></select>
+      <input name="description" placeholder="Açıklama">
+      <input name="quantity" type="number" step="0.01" value="1" min="0">
+      <input name="price" type="number" step="0.01" value="0" min="0">
+      <input name="vat" type="number" step="0.01" value="20" min="0">
+      <input name="discount" type="number" step="0.01" value="0" min="0">
+      <strong>0,00 TL</strong>
+      <button type="button" data-remove-line>Sil</button>
+    </div>
+  </template>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
